@@ -31,7 +31,7 @@ class DiceBot(commands.Bot):
         )
 
     async def setup_hook(self) -> None:
-      log.info("Loading extensions...")
+      log.info("Loading cogs...")
       for path in sorted(COGS_PATH.iterdir()):
           if path.name.startswith("_"):
               continue
