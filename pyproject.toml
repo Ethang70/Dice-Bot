@@ -4,10 +4,19 @@ version = "2.0"
 description = "Dice Bot"
 readme = "README.md"
 authors = [
-    { name = "Ethan", email = "egilly70@gmail.com" }
+    { name = "Ethan", email = "egilly70@gmail.com" },
+    { name = "Stephen", email = "steveandrewwright@gmail.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [
     "discord>=2.3.2",
     "python-dotenv>=1.2.4",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+indent-width = 2
