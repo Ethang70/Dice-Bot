@@ -1,0 +1,13 @@
+[project]
+name = "Dice-Bot"
+version = "2.0"
+description = "Dice Bot"
+readme = "README.md"
+authors = [
+    { name = "Ethan", email = "egilly70@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "discord>=2.3.2",
+    "python-dotenv>=1.2.4",
+]

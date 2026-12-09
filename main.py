@@ -1,57 +1,64 @@
 import discord
 import os
-from decouple import config
+import logging
+
 from discord.ext import commands
+from pathlib import Path
+from config import settings
 
-class bcolors:
-    HEADER = '\033[95m'
-    OKBLUE = '\033[94m'
-    OKCYAN = '\033[96m'
-    OKGREEN = '\033[92m'
-    WARNING = '\033[93m'
-    FAIL = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
-    UNDERLINE = '\033[4m'
+VERSION = "2.0"
+COGS_PATH = Path(__file__).resolve().parent / "cogs"
 
-version = "1.1"
-token = config('TOKEN')
-prefix = config('PREFIX')
-botColour = config("COLOUR")
-botColourInt = int(botColour, 16)
-intents = discord.Intents.all()
+token = settings.discord_token
+botColour = settings.embed_colour
 
-def get_prefix(bot, message):
-    if message.channel.id == (config('MUSIC_CHANNEL_ID')):
-        return ""
-    else:
-        return prefix
+log = logging.getLogger(__name__)
 
-client = commands.Bot(command_prefix=get_prefix, help_command=None, intents=intents)
+class DiceBot(commands.Bot):
+    def __init__(self) -> None:
+      intents = discord.Intents.all()
 
-# Loading all cogs
-print(bcolors.HEADER + "Logging in || Bot running version " + version + bcolors.ENDC)
+      activity = discord.Activity(
+        type=discord.ActivityType.watching,
+        name=f"/rtd | v{VERSION}"
+        )
 
-tree = client.tree
+      super().__init__(
+            command_prefix=commands.when_mentioned,
+            help_command=None,
+            intents=intents,
+            activity=activity,
+        )
 
-# Function to remove prefix from string
-def remove_prefix(text, prefix):
-    print('prefix removed')
-    return text[text.startswith(prefix) and len(prefix):]
+    async def setup_hook(self) -> None:
+      log.info("Loading extensions...")
+      for path in sorted(COGS_PATH.iterdir()):
+          if path.name.startswith("_"):
+              continue
 
-# Triggers when the bot is 'ready'/logged in  
-@client.event
-async def on_ready():
-    print(bcolors.OKCYAN + 'We have logged in as {0.user}'.format(client) + bcolors.ENDC)
-  
-    print(bcolors.HEADER + "Loading extensions" + bcolors.ENDC)
+          # Loads both single-file cogs (rtd.py) and package cogs (music/__init__.py)
+          if path.is_file() and path.suffix == ".py":
+              cog = f"cogs.{path.stem}"
+          elif path.is_dir() and (path / "__init__.py").exists():
+              cog = f"cogs.{path.name}"
+          else:
+              continue
 
-    for filename in os.listdir('./cogs'):
-      if filename.endswith('.py'):
-        await client.load_extension(f'cogs.{filename[:-3]}')
-        print(bcolors.OKBLUE + filename + " found" + bcolors.ENDC)
+          await self.load_extension(cog)
+          log.info(f"Loaded {cog}")
 
-    await client.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name='you /rtd | v' + version))
-    await tree.sync()
+    async def on_ready(self) -> None:
+      log.info(f"We have logged in as {client.user} || Bot running VERSION {VERSION}")
 
-client.run(token)
+
+client = DiceBot()
+      
+@client.command()
+@commands.is_owner()
+async def sync(ctx: commands.Context, scope: str = "global") -> None:
+    """Ping the bot with '@BotName sync' when command signatures change."""
+    synced = await ctx.bot.tree.sync()
+    await ctx.reply(f"Synced {len(synced)} commands globally.")
+
+
+client.run(token, root_logger=True)
