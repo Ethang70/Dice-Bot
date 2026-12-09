@@ -36,7 +36,6 @@ class DiceBot(commands.Bot):
       if path.name.startswith("_"):
         continue
 
-      # Loads both single-file cogs (rtd.py) and package cogs (music/__init__.py)
       if path.is_file() and path.suffix == ".py":
         cog = f"cogs.{path.stem}"
       elif path.is_dir() and (path / "__init__.py").exists():
